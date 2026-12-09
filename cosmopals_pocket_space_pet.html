@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CosmoPals: Pocket Space Pet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --space-bg-1: #070b1a;
+      --space-bg-2: #121836;
+      --space-bg-3: #1b1438;
+      --glass-bg: rgba(16, 23, 52, 0.78);
+      --glass-border: rgba(125, 211, 252, 0.22);
+      --cyan-glow: #38bdf8;
+      --lavender-glow: #c084fc;
+      --gold-glow: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: radial-gradient(circle at 18% 15%, #1e1b4b 0%, var(--space-bg-2) 42%, var(--space-bg-1) 100%);
+      min-height: 100vh;
+      margin: 0;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-sci {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* Dark glassmorphism panel */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 20px 50px -15px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-sub {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* Sci-fi tactile buttons */
+    .sci-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+      box-shadow: 0 4px 0 rgba(2, 6, 23, 0.55), 0 0 14px rgba(56, 189, 248, 0.12);
+    }
+    .sci-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 6px 0 rgba(2, 6, 23, 0.55), 0 0 20px rgba(56, 189, 248, 0.25);
+    }
+    .sci-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(2, 6, 23, 0.6);
+    }
+    .sci-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    /* Habitat Viewport Frame */
+    .dome-frame {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      padding: 7px;
+      border-radius: 26px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow:
+        0 0 28px rgba(56, 189, 248, 0.14),
+        inset 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    #habitatCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .stat-bar-fill {
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+    }
+
+    /* Adoption card glow */
+    .critter-card {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .critter-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .critter-card.selected {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.16) 0%, rgba(192, 132, 252, 0.12) 100%);
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.28);
+      transform: translateY(-4px) scale(1.02);
+    }
+
+    /* Dock Tab Active */
+    .dock-tab {
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .dock-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(192, 132, 252, 0.28));
+      color: #f8fafc;
+      border: 1px solid rgba(125, 211, 252, 0.4);
+    }
+
+    /* Toast animation */
+    @keyframes toastSlide {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      86% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+    }
+    .toast-pop {
+      animation: toastSlide 2.6s ease forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4 md:p-6">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- =========================================================================
+       ADOPTION / LAUNCH OVERLAY
+  ========================================================================== -->
+  <div id="adoptionScreen" class="hidden w-full max-w-2xl glass-panel rounded-3xl p-5 sm:p-8 text-center">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-sci text-[11px] uppercase tracking-widest mb-3">
+      <span>✦</span> Orbit Habitat v1.0
+    </div>
+    <h1 class="text-2xl sm:text-4xl font-bold text-white mb-2">CosmoPals: Pocket Space Pet</h1>
+    <p class="text-slate-300 text-sm sm:text-base mb-6">Select your cosmic companion and launch your pocket observation dome.</p>
+
+    <!-- 3 Space Critters -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <!-- Lumi -->
+      <button type="button" data-species="lumi" class="critter-card selected rounded-2xl border border-slate-700/80 bg-slate-900/60 p-4 flex flex-col items-center cursor-pointer">
+        <canvas id="previewLumi" width="130" height="115" class="w-32 h-28 mb-1"></canvas>
+        <span class="font-sci font-bold text-base text-fuchsia-300">Lumi</span>
+        <span class="text-[11px] font-bold text-cyan-300/90 uppercase tracking-wider">Nebula Fox</span>
+        <span class="text-xs text-slate-400 mt-1">Star-tipped ears &amp; floating tail orb</span>
+      </button>
+
+      <!-- Bloop -->
+      <button type="button" data-species="bloop" class="critter-card rounded-2xl border border-slate-700/80 bg-slate-900/60 p-4 flex flex-col items-center cursor-pointer">
+        <canvas id="previewBloop" width="130" height="115" class="w-32 h-28 mb-1"></canvas>
+        <span class="font-sci font-bold text-base text-cyan-300">Bloop</span>
+        <span class="text-[11px] font-bold text-fuchsia-300/90 uppercase tracking-wider">Plasma Slime</span>
+        <span class="text-xs text-slate-400 mt-1">Bouncy jelly alien &amp; bobbing antenna</span>
+      </button>
+
+      <!-- Bibo -->
+      <button type="button" data-species="bibo" class="critter-card rounded-2xl border border-slate-700/80 bg-slate-900/60 p-4 flex flex-col items-center cursor-pointer">
+        <canvas id="previewBibo" width="130" height="115" class="w-32 h-28 mb-1"></canvas>
+        <span class="font-sci font-bold text-base text-amber-300">Bibo</span>
+        <span class="text-[11px] font-bold text-teal-300/90 uppercase tracking-wider">Mecha Owl</span>
+        <span class="text-xs text-slate-400 mt-1">Expressive LED eyes &amp; mini-wings</span>
+      </button>
+    </div>
+
+    <!-- Pet Name -->
+    <div class="max-w-sm mx-auto mb-6">
+      <label for="petNameInput" class="block text-left text-[11px] font-sci uppercase tracking-widest text-cyan-300/80 mb-1.5 ml-1">Companion Callsign</label>
+      <input
+        id="petNameInput"
+        type="text"
+        maxlength="14"
+        placeholder="e.g. Nova, Orbit, Pip..."
+        class="w-full px-4 py-3 rounded-2xl border border-cyan-400/35 bg-slate-900/80 text-white placeholder-slate-500 font-bold text-base focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
+      />
+    </div>
+
+    <button
+      id="launchBtn"
+      type="button"
+      class="sci-btn w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-fuchsia-500 text-slate-950 font-sci font-extrabold text-sm sm:text-base uppercase tracking-wider"
+    >
+      Launch Habitat 🚀
+    </button>
+  </div>
+
+  <!-- =========================================================================
+       MAIN HABITAT SHELL
+  ========================================================================== -->
+  <div id="gameScreen" class="hidden w-full max-w-5xl glass-panel rounded-3xl p-3 sm:p-5">
+
+    <!-- Top HUD Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
+      <div class="flex items-center gap-3">
+        <div id="stageBadge" class="px-3 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200 font-sci text-[11px] font-bold uppercase">
+          Hatchling
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="hudName" class="font-sci font-bold text-lg sm:text-xl text-white leading-none">Lumi</h1>
+            <span id="hudSpecies" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">Nebula Fox</span>
+            <span id="hudLevel" class="text-[11px] font-sci font-bold px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-300/30">Lv. 1</span>
+          </div>
+          <!-- Compact XP Bar -->
+          <div class="flex items-center gap-2 mt-1.5">
+            <div class="w-28 sm:w-40 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="hudXpBar" class="stat-bar-fill h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 rounded-full" style="width: 0%"></div>
+            </div>
+            <span id="hudXpText" class="text-[10px] font-bold text-slate-400">0 / 70 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right HUD Controls -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 font-sci font-bold text-sm">
+          <span>✦</span>
+          <span id="hudCredits">60</span>
+        </div>
+
+        <button id="muteBtn" type="button" title="Toggle Sound" class="sci-btn w-9 h-9 rounded-xl bg-slate-800/90 border border-slate-700 text-cyan-200 flex items-center justify-center text-base">
+          🔊
+        </button>
+
+        <button id="resetBtn" type="button" title="Reset Habitat" class="sci-btn w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/35 text-rose-300 flex items-center justify-center text-base">
+          🔄
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- Left/Center: Interactive Canvas Habitat -->
+      <div class="lg:col-span-7 flex flex-col">
+        <div class="dome-frame relative w-full aspect-[4/3] sm:aspect-[16/11]">
+          <canvas id="habitatCanvas"></canvas>
+
+          <!-- Mini-Game HUD Overlay -->
+          <div id="miniGameHud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+            <div class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-cyan-400/40 text-cyan-200 font-sci text-xs sm:text-sm">
+              ✦ <span id="mgCrystals">0</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-fuchsia-600/85 border border-fuchsia-300/40 text-white font-sci text-xs sm:text-sm">
+              ⏱ <span id="mgTimer">25</span>s
+            </div>
+            <button id="mgExitBtn" type="button" class="pointer-events-auto px-2.5 py-1 rounded-xl bg-rose-500/90 hover:bg-rose-600 text-white font-bold text-xs">
+              Exit
+            </button>
+          </div>
+
+          <!-- Status Pill -->
+          <div id="canvasHint" class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/75 border border-cyan-400/25 text-cyan-100 text-[11px] font-bold backdrop-blur-sm pointer-events-none whitespace-nowrap">
+            Tap your CosmoPal to pet them! ✦
+          </div>
+        </div>
+
+        <!-- 5 Core Stat Bars -->
+        <div class="glass-sub rounded-2xl p-3.5 mt-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="font-sci text-xs uppercase tracking-wider text-cyan-300">Bio-Telemetry</span>
+            <span id="moodBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              ✦ Thriving
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <!-- Fuel -->
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">🍓 Fuel</span>
+                <span id="valFuel" class="text-amber-300">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="barFuel" class="stat-bar-fill h-full bg-amber-400 rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- Mood -->
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">💖 Mood</span>
+                <span id="valMood" class="text-fuchsia-300">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="barMood" class="stat-bar-fill h-full bg-fuchsia-400 rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- Rest -->
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">🌙 Rest</span>
+                <span id="valRest" class="text-indigo-300">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="barRest" class="stat-bar-fill h-full bg-indigo-400 rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- Shine -->
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">✨ Shine</span>
+                <span id="valShine" class="text-cyan-300">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="barShine" class="stat-bar-fill h-full bg-cyan-400 rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- Shield -->
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">🛡️ Shield</span>
+                <span id="valShield" class="text-emerald-300">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="barShield" class="stat-bar-fill h-full bg-emerald-400 rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right/Bottom: Tabbed Control Dock (Care, Pantry, Shop, Wardrobe) -->
+      <div class="lg:col-span-5 flex flex-col glass-sub rounded-2xl p-3.5">
+        <!-- Dock Tabs -->
+        <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800 mb-3">
+          <button type="button" data-tab="care" class="dock-tab active py-2 rounded-lg font-sci text-[10px] sm:text-[11px] font-bold uppercase text-slate-300">Care</button>
+          <button type="button" data-tab="pantry" class="dock-tab py-2 rounded-lg font-sci text-[10px] sm:text-[11px] font-bold uppercase text-slate-400">Pantry</button>
+          <button type="button" data-tab="shop" class="dock-tab py-2 rounded-lg font-sci text-[10px] sm:text-[11px] font-bold uppercase text-slate-400">Shop</button>
+          <button type="button" data-tab="wardrobe" class="dock-tab py-2 rounded-lg font-sci text-[10px] sm:text-[11px] font-bold uppercase text-slate-400">Gear</button>
+        </div>
+
+        <!-- Tab Content Area -->
+        <div id="dockContent" class="flex-1 overflow-y-auto max-h-[340px] lg:max-h-[430px] pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       RESET CONFIRMATION MODAL
+  ========================================================================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center border border-rose-400/35">
+      <div class="text-4xl mb-2">🛸</div>
+      <h3 class="font-sci font-bold text-lg text-white mb-1">Reset Habitat?</h3>
+      <p class="text-sm text-slate-300 mb-5">Your current CosmoPal's progress will be cleared and you'll return to the adoption deck.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cancelResetBtn" type="button" class="sci-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="sci-btn py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. WEB AUDIO API SCI-FI SYNTHESIZER
+    ========================================================================= */
+    class SpaceAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      tone(freq, dur = 0.12, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      click() { this.tone(680, 0.05, 'triangle', 0.08, 920); }
+      pet() {
+        this.tone(587, 0.09, 'sine', 0.11, 880, 0);
+        this.tone(880, 0.13, 'triangle', 0.10, 1174, 0.07);
+      }
+      eat() {
+        this.tone(280, 0.06, 'square', 0.06, 400, 0);
+        this.tone(340, 0.06, 'square', 0.06, 480, 0.09);
+        this.tone(440, 0.08, 'triangle', 0.09, 620, 0.18);
+      }
+      shower() {
+        this.tone(420, 0.12, 'sine', 0.09, 960, 0);
+        this.tone(640, 0.14, 'sine', 0.09, 1280, 0.1);
+        this.tone(860, 0.18, 'triangle', 0.08, 1520, 0.2);
+      }
+      jump() { this.tone(320, 0.14, 'sine', 0.11, 760, 0); }
+      crystal() {
+        this.tone(1046, 0.07, 'sine', 0.11, null, 0);
+        this.tone(1568, 0.14, 'triangle', 0.10, null, 0.06);
+      }
+      hit() { this.tone(190, 0.16, 'sawtooth', 0.09, 85, 0); }
+      heal() {
+        this.tone(523, 0.1, 'sine', 0.1, 784, 0);
+        this.tone(784, 0.16, 'sine', 0.1, 1046, 0.1);
+      }
+      sleep() {
+        this.tone(493, 0.22, 'sine', 0.08, 392, 0);
+        this.tone(392, 0.30, 'sine', 0.08, 329, 0.2);
+      }
+      levelUp() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+          this.tone(n, 0.16, 'triangle', 0.12, null, i * 0.08);
+        });
+      }
+    }
+
+    const sfx = new SpaceAudio();
+
+    /* =========================================================================
+       2. GAME DATA & CONFIG
+    ========================================================================= */
+    const STORAGE_KEY = 'cosmopals_save_v1';
+
+    const SPECIES_INFO = {
+      lumi: { label: 'Nebula Fox', defaultName: 'Lumi' },
+      bloop: { label: 'Plasma Slime', defaultName: 'Bloop' },
+      bibo: { label: 'Mecha Owl', defaultName: 'Bibo' }
+    };
+
+    const FOOD_CATALOG = [
+      { id: 'berry', name: 'Moon Berry', icon: '🫐', price: 10, fuel: 20, mood: 6, xp: 8, desc: '+20 Fuel, +6 Mood' },
+      { id: 'shake', name: 'Starlight Shake', icon: '🧋', price: 18, fuel: 30, mood: 14, xp: 14, desc: '+30 Fuel, +14 Mood' },
+      { id: 'bento', name: 'Nebula Bento', icon: '🍱', price: 26, fuel: 50, mood: 10, xp: 18, desc: '+50 Fuel, +10 Mood' },
+      { id: 'cookie', name: 'Comet Cookie', icon: '🍪', price: 22, fuel: 18, mood: 30, xp: 20, desc: '+18 Fuel, +30 Mood' },
+      { id: 'medgel', name: 'Nano Med-Gel', icon: '🧪', price: 24, shield: 45, xp: 12, desc: '+45 Shield & Cures Glitches' }
+    ];
+
+    const GEAR_CATALOG = [
+      { id: 'none', name: 'No Gear', icon: '✦', price: 0, desc: 'Pure cosmic look' },
+      { id: 'visor', name: 'Astro Visor', icon: '🥽', price: 30, desc: 'Sleek glowing sci-fi visor' },
+      { id: 'scarf', name: 'Comet Scarf', icon: '🧣', price: 45, desc: 'Flowing red-gold cosmic scarf' },
+      { id: 'halo', name: 'Saturn Halo', icon: '🪐', price: 65, desc: 'Floating glowing planetary ring' },
+      { id: 'jetpack', name: 'Mini Jetpack', icon: '🚀', price: 85, desc: 'Twin-thruster pack with flame puffs' }
+    ];
+
+    const STAGES = [
+      { name: 'Hatchling', minLevel: 1, scale: 0.78 },
+      { name: 'Explorer', minLevel: 3, scale: 0.92 },
+      { name: 'Commander', minLevel: 6, scale: 1.05 },
+      { name: 'Star Guardian', minLevel: 10, scale: 1.16 }
+    ];
+
+    /* =========================================================================
+       3. STATE & RUNTIME VARIABLES
+    ========================================================================= */
+    let state = null;
+    let selectedSpecies = 'lumi';
+    let activeTab = 'care';
+
+    let animTime = 0;
+    let lastTs = 0;
+    let saveAccum = 0;
+    let blinkTimer = 2.8;
+    let isBlinking = false;
+    let bounceY = 0;
+    let bounceVel = 0;
+    let eatTimer = 0;
+    let eatIcon = '🫐';
+    let showerTimer = 0;
+    let particles = [];
+    let stars = [];
+    let shootingStar = null;
+
+    // Mini-Game: "Meteor Hop" (25-second side-scrolling lunar runner)
+    let runner = {
+      active: false,
+      timeLeft: 25,
+      crystals: 0,
+      hits: 0,
+      petY: 0, // 0 = ground, negative = in air
+      petVy: 0,
+      jumpsLeft: 2,
+      obstacles: [],
+      pickups: [],
+      spawnObsTimer: 1.2,
+      spawnPickTimer: 0.8,
+      groundScroll: 0,
+      invulnTimer: 0
+    };
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function getXpNeeded(lv) { return 70 + (lv - 1) * 45; }
+    function getStage(lv) {
+      let s = STAGES[0];
+      for (const st of STAGES) if (lv >= st.minLevel) s = st;
+      return s;
+    }
+
+    function createInitialState(species, name) {
+      return {
+        species,
+        name: name.trim() || SPECIES_INFO[species].defaultName,
+        level: 1,
+        xp: 0,
+        credits: 60,
+        stats: {
+          fuel: 88,
+          mood: 86,
+          rest: 90,
+          shine: 92,
+          shield: 100
+        },
+        isSleeping: false,
+        isSick: false,
+        dayTime: 0.25, // 0..1 cycles between Nebula Day & Deep-Space Night
+        splats: [], // { x: 0.18..0.82, y: 0.80..0.88, color }
+        splatTimer: 40,
+        inventory: {
+          berry: 3,
+          shake: 1,
+          bento: 1,
+          cookie: 1,
+          medgel: 2
+        },
+        ownedGear: ['none'],
+        equippedGear: 'none'
+      };
+    }
+
+    function saveGame() {
+      if (!state) return;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.species && parsed.stats) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    /* =========================================================================
+       4. TOASTS, PARTICLES & PROGRESSION
+    ========================================================================= */
+    function showToast(msg, style = 'bg-slate-900/95 border-cyan-400/40 text-cyan-100') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast-pop px-4 py-2 rounded-2xl border shadow-xl font-bold text-xs sm:text-sm whitespace-nowrap ${style}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2700);
+    }
+
+    function spawnParticle(x, y, text, color = '#38bdf8', vy = -48, life = 1.15) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 34,
+        vy,
+        text,
+        color,
+        life,
+        maxLife: life,
+        size: 16 + Math.random() * 6
+      });
+    }
+
+    function addXp(amount) {
+      if (!state) return;
+      state.xp += amount;
+      let needed = getXpNeeded(state.level);
+      const oldStage = getStage(state.level).name;
+      let leveled = false;
+
+      while (state.xp >= needed) {
+        state.xp -= needed;
+        state.level += 1;
+        state.credits += 20;
+        needed = getXpNeeded(state.level);
+        leveled = true;
+      }
+
+      if (leveled) {
+        sfx.levelUp();
+        const newStage = getStage(state.level).name;
+        if (newStage !== oldStage) {
+          showToast(`✦ ${state.name} evolved into ${newStage}! (+20 ✦)`, 'bg-fuchsia-950/95 border-fuchsia-400 text-fuchsia-200');
+        } else {
+          showToast(`🚀 Level Up! ${state.name} reached Lv.${state.level}! (+20 ✦)`, 'bg-amber-950/95 border-amber-400 text-amber-200');
+        }
+        for (let i = 0; i < 10; i++) {
+          spawnParticle(canvasW * 0.5 + (Math.random() - 0.5) * 100, canvasH * 0.55, '✦', '#fbbf24', -65 - Math.random() * 35, 1.4);
+        }
+      }
+    }
+
+    /* =========================================================================
+       5. CANVAS & CRITTER RENDERING
+    ========================================================================= */
+    const canvas = document.getElementById('habitatCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasW = 600;
+    let canvasH = 410;
+
+    function initStars() {
+      stars = [];
+      for (let i = 0; i < 55; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random() * 0.65,
+          r: 0.8 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.5 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width - 14;
+      canvasH = rect.height - 14;
+      canvas.width = Math.max(1, Math.floor(canvasW * dpr));
+      canvas.height = Math.max(1, Math.floor(canvasH * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * Draws Lumi (Nebula Fox), Bloop (Plasma Slime), or Bibo (Mecha Owl)
+     * with expressions, evolution cosmic aura, and wearable Space Gear.
+     */
+    function drawCritter(tCtx, species, cx, cy, scale, opts = {}) {
+      const {
+        time = 0,
+        blinking = false,
+        sleeping = false,
+        eating = false,
+        mood = 'happy',
+        stageName = 'Hatchling',
+        gear = 'none',
+        isDirty = false
+      } = opts;
+
+      tCtx.save();
+      tCtx.translate(cx, cy);
+
+      // Idle bobbing & breathing
+      const bob = sleeping ? 0 : Math.sin(time * 3.1) * 3.5;
+      tCtx.translate(0, bob);
+      const breath = Math.sin(time * (sleeping ? 1.8 : 3.4)) * 0.032;
+      tCtx.scale(scale * (1 + breath), scale * (1 - breath));
+
+      // Evolution Cosmic Aura (Commander & Star Guardian)
+      if ((stageName === 'Commander' || stageName === 'Star Guardian') && !sleeping) {
+        tCtx.save();
+        const auraR = stageName === 'Star Guardian' ? 62 : 54;
+        const grad = tCtx.createRadialGradient(0, 0, 20, 0, 0, auraR);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+        grad.addColorStop(0.6, 'rgba(192, 132, 252, 0.16)');
+        grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+        tCtx.fillStyle = grad;
+        tCtx.beginPath();
+        tCtx.arc(0, 0, auraR, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.restore();
+      }
+
+      // Ground shadow
+      tCtx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      tCtx.beginPath();
+      tCtx.ellipse(0, 48 - bob * 0.4, 40, 10, 0, 0, Math.PI * 2);
+      tCtx.fill();
+
+      // --- BACK GEAR: MINI JETPACK ---
+      if (gear === 'jetpack') {
+        tCtx.save();
+        tCtx.fillStyle = '#94a3b8';
+        tCtx.strokeStyle = '#38bdf8';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.roundRect(-42, -8, 16, 34, 6);
+        tCtx.roundRect(26, -8, 16, 34, 6);
+        tCtx.fill();
+        tCtx.stroke();
+        // Thruster flame puffs
+        const flameH = 10 + Math.sin(time * 24) * 5;
+        tCtx.fillStyle = '#fb923c';
+        tCtx.beginPath();
+        tCtx.moveTo(-38, 26); tCtx.lineTo(-30, 26); tCtx.lineTo(-34, 26 + flameH);
+        tCtx.moveTo(30, 26); tCtx.lineTo(38, 26); tCtx.lineTo(34, 26 + flameH);
+        tCtx.fill();
+        tCtx.restore();
+      }
+
+      // --- SPECIES BODY ---
+      if (species === 'lumi') {
+        // LUMI: Nebula Fox
+        // Floating glowing tail orb
+        const orbX = 48 + Math.sin(time * 2.8) * 5;
+        const orbY = 14 + Math.cos(time * 3.5) * 6;
+        const orbGrad = tCtx.createRadialGradient(orbX, orbY, 2, orbX, orbY, 16);
+        orbGrad.addColorStop(0, '#fef08a');
+        orbGrad.addColorStop(0.5, '#e879f9');
+        orbGrad.addColorStop(1, 'rgba(232, 121, 249, 0)');
+        tCtx.fillStyle = orbGrad;
+        tCtx.beginPath();
+        tCtx.arc(orbX, orbY, 16, 0, Math.PI * 2);
+        tCtx.fill();
+
+        // Big cosmic fox ears with star tips
+        [-1, 1].forEach(dir => {
+          tCtx.save();
+          tCtx.rotate(dir * Math.sin(time * 2.5) * 0.05);
+          tCtx.fillStyle = '#c084fc';
+          tCtx.strokeStyle = '#f0abfc';
+          tCtx.lineWidth = 2;
+          tCtx.beginPath();
+          tCtx.moveTo(dir * 14, -26);
+          tCtx.lineTo(dir * 42, -56);
+          tCtx.lineTo(dir * 40, -10);
+          tCtx.closePath();
+          tCtx.fill();
+          tCtx.stroke();
+
+          // Inner ear
+          tCtx.fillStyle = '#f472b6';
+          tCtx.beginPath();
+          tCtx.moveTo(dir * 19, -25);
+          tCtx.lineTo(dir * 36, -45);
+          tCtx.lineTo(dir * 35, -17);
+          tCtx.closePath();
+          tCtx.fill();
+
+          // Star tip
+          tCtx.fillStyle = '#fde047';
+          tCtx.font = '12px sans-serif';
+          tCtx.textAlign = 'center';
+          tCtx.fillText('✦', dir * 42, -54);
+          tCtx.restore();
+        });
+
+        // Fox Body
+        const bodyGrad = tCtx.createLinearGradient(0, -40, 0, 45);
+        bodyGrad.addColorStop(0, '#a855f7');
+        bodyGrad.addColorStop(1, '#ec4899');
+        tCtx.fillStyle = bodyGrad;
+        tCtx.strokeStyle = '#f5d0fe';
+        tCtx.lineWidth = 2.2;
+        tCtx.beginPath();
+        tCtx.ellipse(0, 4, 45, 42, 0, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.stroke();
+
+        // Fluffy chest tuft
+        tCtx.fillStyle = '#fdf4ff';
+        tCtx.beginPath();
+        tCtx.ellipse(0, 26, 22, 14, 0, 0, Math.PI * 2);
+        tCtx.fill();
+
+      } else if (species === 'bloop') {
+        // BLOOP: Plasma Slime
+        // Bobbing glowing antenna
+        const antWave = Math.sin(time * 5) * 6;
+        tCtx.strokeStyle = '#67e8f9';
+        tCtx.lineWidth = 3.5;
+        tCtx.beginPath();
+        tCtx.moveTo(0, -34);
+        tCtx.quadraticCurveTo(antWave, -52, antWave * 1.4, -58);
+        tCtx.stroke();
+
+        tCtx.fillStyle = '#fef08a';
+        tCtx.beginPath();
+        tCtx.arc(antWave * 1.4, -58, 6.5, 0, Math.PI * 2);
+        tCtx.fill();
+
+        // Translucent Jelly Dome Body
+        const slimeGrad = tCtx.createRadialGradient(-12, -16, 6, 0, 4, 52);
+        slimeGrad.addColorStop(0, 'rgba(165, 243, 252, 0.95)');
+        slimeGrad.addColorStop(0.65, 'rgba(34, 211, 238, 0.85)');
+        slimeGrad.addColorStop(1, 'rgba(14, 165, 233, 0.92)');
+        tCtx.fillStyle = slimeGrad;
+        tCtx.strokeStyle = '#bae6fd';
+        tCtx.lineWidth = 2.5;
+        tCtx.beginPath();
+        tCtx.moveTo(-46, 28);
+        tCtx.quadraticCurveTo(-50, -38, 0, -38);
+        tCtx.quadraticCurveTo(50, -38, 46, 28);
+        tCtx.quadraticCurveTo(44, 46, 0, 46);
+        tCtx.quadraticCurveTo(-44, 46, -46, 28);
+        tCtx.closePath();
+        tCtx.fill();
+        tCtx.stroke();
+
+        // Glossy jelly highlight
+        tCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        tCtx.beginPath();
+        tCtx.ellipse(-18, -18, 12, 6, -0.5, 0, Math.PI * 2);
+        tCtx.fill();
+
+      } else {
+        // BIBO: Mecha Owl
+        // Flapping Mini-Wings
+        [-1, 1].forEach(dir => {
+          tCtx.save();
+          tCtx.translate(dir * 42, 4);
+          tCtx.rotate(dir * (0.2 + Math.sin(time * (sleeping ? 1 : 7)) * 0.25));
+          tCtx.fillStyle = '#14b8a6';
+          tCtx.strokeStyle = '#5eead4';
+          tCtx.lineWidth = 2;
+          tCtx.beginPath();
+          tCtx.ellipse(dir * 6, 6, 12, 22, dir * -0.2, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.stroke();
+          tCtx.restore();
+        });
+
+        // Round Golden-Teal Robo Body
+        const owlGrad = tCtx.createLinearGradient(0, -42, 0, 46);
+        owlGrad.addColorStop(0, '#fbbf24');
+        owlGrad.addColorStop(0.55, '#f59e0b');
+        owlGrad.addColorStop(1, '#0d9488');
+        tCtx.fillStyle = owlGrad;
+        tCtx.strokeStyle = '#fde68a';
+        tCtx.lineWidth = 2.4;
+        tCtx.beginPath();
+        tCtx.ellipse(0, 4, 44, 43, 0, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.stroke();
+
+        // Ear tufts (metal fins)
+        [-1, 1].forEach(dir => {
+          tCtx.fillStyle = '#0f766e';
+          tCtx.beginPath();
+          tCtx.moveTo(dir * 16, -34);
+          tCtx.lineTo(dir * 32, -50);
+          tCtx.lineTo(dir * 34, -26);
+          tCtx.closePath();
+          tCtx.fill();
+        });
+
+        // LED Face Screen Plate
+        tCtx.fillStyle = '#0f172a';
+        tCtx.strokeStyle = '#38bdf8';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.roundRect(-34, -20, 68, 30, 14);
+        tCtx.fill();
+        tCtx.stroke();
+
+        // Mini beak
+        tCtx.fillStyle = '#fb923c';
+        tCtx.beginPath();
+        tCtx.moveTo(-6, 10); tCtx.lineTo(6, 10); tCtx.lineTo(0, 18);
+        tCtx.closePath();
+        tCtx.fill();
+      }
+
+      // --- EYES & EXPRESSIONS ---
+      const eyeColor = species === 'bibo' ? '#38bdf8' : '#0f172a';
+      tCtx.strokeStyle = eyeColor;
+      tCtx.fillStyle = eyeColor;
+      tCtx.lineWidth = 3;
+      tCtx.lineCap = 'round';
+
+      if (sleeping || blinking) {
+        [-16, 16].forEach(ex => {
+          tCtx.beginPath();
+          tCtx.arc(ex, -5, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+          tCtx.stroke();
+        });
+      } else if (mood === 'sick') {
+        [-16, 16].forEach(ex => {
+          tCtx.beginPath();
+          tCtx.moveTo(ex - 5, -10); tCtx.lineTo(ex + 5, 0);
+          tCtx.moveTo(ex + 5, -10); tCtx.lineTo(ex - 5, 0);
+          tCtx.stroke();
+        });
+      } else if (mood === 'excited') {
+        [-16, 16].forEach(ex => {
+          tCtx.beginPath();
+          tCtx.arc(ex, -3, 6.5, 1.15 * Math.PI, 1.85 * Math.PI);
+          tCtx.stroke();
+        });
+      } else {
+        [-16, 16].forEach(ex => {
+          tCtx.beginPath();
+          tCtx.arc(ex, -6, 6.2, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.fillStyle = '#ffffff';
+          tCtx.beginPath();
+          tCtx.arc(ex - 2, -8, 2.2, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.fillStyle = eyeColor;
+        });
+      }
+
+      // Mouth (for Lumi & Bloop)
+      if (species !== 'bibo') {
+        tCtx.strokeStyle = '#0f172a';
+        tCtx.lineWidth = 2.4;
+        if (eating) {
+          const m = Math.abs(Math.sin(time * 16)) * 5;
+          tCtx.fillStyle = '#fb7185';
+          tCtx.beginPath();
+          tCtx.ellipse(0, 10, 6, 3 + m, 0, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.stroke();
+        } else if (mood === 'sad' || mood === 'sick' || mood === 'tired') {
+          tCtx.beginPath();
+          tCtx.arc(0, 14, 5, 1.2 * Math.PI, 1.8 * Math.PI);
+          tCtx.stroke();
+        } else {
+          tCtx.beginPath();
+          tCtx.arc(-4.5, 8, 4.5, 0.1 * Math.PI, 0.9 * Math.PI);
+          tCtx.arc(4.5, 8, 4.5, 0.1 * Math.PI, 0.9 * Math.PI);
+          tCtx.stroke();
+        }
+      }
+
+      // Dirty space-grime aura
+      if (isDirty) {
+        tCtx.strokeStyle = 'rgba(163, 230, 53, 0.75)';
+        tCtx.lineWidth = 2.5;
+        [-28, 28].forEach((sx, i) => {
+          const w = Math.sin(time * 5 + i) * 3;
+          tCtx.beginPath();
+          tCtx.moveTo(sx, -24);
+          tCtx.quadraticCurveTo(sx + w, -36, sx - w, -48);
+          tCtx.stroke();
+        });
+      }
+
+      // --- FRONT WEARABLE SPACE GEAR ---
+      if (gear === 'visor') {
+        tCtx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+        tCtx.strokeStyle = '#38bdf8';
+        tCtx.lineWidth = 2.5;
+        tCtx.beginPath();
+        tCtx.roundRect(-34, -15, 68, 17, 8);
+        tCtx.fill();
+        tCtx.stroke();
+        // Visor shine
+        tCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.moveTo(-24, -11); tCtx.lineTo(-14, -2);
+        tCtx.stroke();
+      } else if (gear === 'scarf') {
+        tCtx.fillStyle = '#ef4444';
+        tCtx.strokeStyle = '#fbbf24';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.roundRect(-34, 16, 68, 12, 6);
+        tCtx.fill();
+        tCtx.stroke();
+        // Flowing scarf tail
+        const wave = Math.sin(time * 6) * 5;
+        tCtx.beginPath();
+        tCtx.moveTo(16, 26);
+        tCtx.quadraticCurveTo(28 + wave, 36, 22 + wave, 46);
+        tCtx.lineTo(10 + wave, 44);
+        tCtx.quadraticCurveTo(14, 34, 8, 26);
+        tCtx.closePath();
+        tCtx.fill();
+        tCtx.stroke();
+      } else if (gear === 'halo') {
+        tCtx.save();
+        tCtx.translate(0, -52 + Math.sin(time * 4) * 3);
+        tCtx.strokeStyle = '#fbbf24';
+        tCtx.lineWidth = 4;
+        tCtx.beginPath();
+        tCtx.ellipse(0, 0, 28, 7, -0.08, 0, Math.PI * 2);
+        tCtx.stroke();
+        tCtx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        tCtx.lineWidth = 1.5;
+        tCtx.beginPath();
+        tCtx.ellipse(0, 0, 34, 9, -0.08, 0, Math.PI * 2);
+        tCtx.stroke();
+        tCtx.restore();
+      }
+
+      tCtx.restore();
+    }
+
+    /**
+     * Draws the Spaceship Observation Dome Habitat
+     */
+    function drawHabitat() {
+      const isNight = state.isSleeping || state.dayTime > 0.65 || state.dayTime < 0.15;
+
+      // Deep Space Backdrop outside viewport
+      const sky = ctx.createLinearGradient(0, 0, 0, canvasH * 0.72);
+      if (isNight) {
+        sky.addColorStop(0, '#040714');
+        sky.addColorStop(1, '#11183b');
+      } else {
+        sky.addColorStop(0, '#1e1b4b');
+        sky.addColorStop(0.55, '#3b1d60');
+        sky.addColorStop(1, '#1e3a5f');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Twinkling Starfield
+      stars.forEach(s => {
+        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(animTime * s.speed + s.phase));
+        ctx.fillStyle = `rgba(248, 250, 252, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x * canvasW, s.y * canvasH, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Occasional Shooting Star
+      if (shootingStar) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(shootingStar.x, shootingStar.y);
+        ctx.lineTo(shootingStar.x - 36, shootingStar.y - 14);
+        ctx.stroke();
+      }
+
+      // Slowly Drifting Ringed Planet
+      const px = ((canvasW * 0.76 + animTime * 4) % (canvasW + 120)) - 60;
+      const py = canvasH * 0.24;
+      ctx.save();
+      ctx.translate(px, py);
+      // Planet body
+      const pGrad = ctx.createRadialGradient(-8, -8, 4, 0, 0, 28);
+      pGrad.addColorStop(0, '#f472b6');
+      pGrad.addColorStop(1, '#6366f1');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      // Ring
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 11, -0.22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Observation Dome Arched Frame Ribbing
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(canvasW * 0.5, canvasH * 0.72, canvasW * 0.52, Math.PI, 0);
+      ctx.stroke();
+
+      // Spaceship Deck Floor
+      const floorY = canvasH * 0.70;
+      const floorGrad = ctx.createLinearGradient(0, floorY, 0, canvasH);
+      floorGrad.addColorStop(0, '#1e293b');
+      floorGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, floorY, canvasW, canvasH - floorY);
+
+      // Glowing Cyan Floor Trim
+      ctx.fillStyle = state.isSleeping ? 'rgba(99, 102, 241, 0.45)' : 'rgba(56, 189, 248, 0.55)';
+      ctx.fillRect(0, floorY, canvasW, 3);
+
+      // Holographic Landing Pad Rug
+      ctx.strokeStyle = state.isSleeping ? 'rgba(129, 140, 248, 0.35)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.fillStyle = state.isSleeping ? 'rgba(49, 46, 129, 0.3)' : 'rgba(56, 189, 248, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(canvasW * 0.5, canvasH * 0.84, canvasW * 0.29, canvasH * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Space-dust / Ooze Splats on Floor
+      state.splats.forEach(sp => {
+        const sx = sp.x * canvasW;
+        const sy = sp.y * canvasH;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🦠', sx, sy - 4);
+      });
+    }
+
+    function drawThoughtBubble(px, py) {
+      if (state.isSleeping || runner.active) return;
+      let icon = null;
+      if (state.isSick || state.stats.shield < 45) icon = '🧪';
+      else if (state.stats.fuel < 32) icon = '🫐';
+      else if (state.stats.shine < 35 || state.splats.length > 0) icon = '✨';
+      else if (state.stats.rest < 25) icon = '🌙';
+      else if (state.stats.mood < 35) icon = '🚀';
+
+      if (!icon) return;
+      const bx = px + 58;
+      const by = py - 70 + Math.sin(animTime * 4) * 4;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(bx - 22, by + 24, 4, 0, Math.PI * 2);
+      ctx.arc(bx - 13, by + 14, 6, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(bx, by, 20, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icon, bx, by + 1);
+      ctx.restore();
+    }
+
+    function renderHabitatFrame() {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      if (runner.active) {
+        renderMeteorHop();
+        return;
+      }
+
+      drawHabitat();
+
+      const stage = getStage(state.level);
+      const baseScale = Math.min(canvasW, canvasH) / 360 * stage.scale;
+      const petX = canvasW * 0.5;
+      const petY = canvasH * 0.72 + bounceY;
+
+      let mood = 'happy';
+      if (state.isSick || state.stats.shield < 45) mood = 'sick';
+      else if (state.stats.rest < 25) mood = 'tired';
+      else if (state.stats.fuel < 30 || state.stats.mood < 35) mood = 'sad';
+      else if (bounceY < -5 || eatTimer > 0) mood = 'excited';
+
+      drawCritter(ctx, state.species, petX, petY, baseScale, {
+        time: animTime,
+        blinking: isBlinking,
+        sleeping: state.isSleeping,
+        eating: eatTimer > 0,
+        mood,
+        stageName: stage.name,
+        gear: state.equippedGear,
+        isDirty: state.stats.shine < 35
+      });
+
+      // Eating animation food icon
+      if (eatTimer > 0) {
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(eatIcon, petX, petY + 18 + Math.sin(animTime * 20) * 4);
+      }
+
+      // Sonic Shower Beam Sweep
+      if (showerTimer > 0) {
+        const progress = 1 - showerTimer / 1.8;
+        const beamX = petX - 70 + progress * 140;
+        const beamGrad = ctx.createLinearGradient(beamX - 24, 0, beamX + 24, 0);
+        beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        beamGrad.addColorStop(0.5, 'rgba(103, 232, 249, 0.55)');
+        beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(beamX - 24, canvasH * 0.25, 48, canvasH * 0.62);
+      }
+
+      drawThoughtBubble(petX, petY);
+
+      // Sleep Pod Nightlight Dimmer
+      if (state.isSleeping) {
+        ctx.fillStyle = 'rgba(7, 11, 26, 0.35)';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+      }
+
+      // Particles
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.font = `bold ${p.size}px Orbitron, sans-serif`;
+        ctx.fillStyle = p.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+    }
+
+    /* =========================================================================
+       6. PLAYABLE MINI-GAME: "METEOR HOP" (25-SECOND SPACE RUNNER)
+    ========================================================================= */
+    function startMeteorHop() {
+      if (state.isSleeping) {
+        showToast('Wake your CosmoPal from the Sleep Pod first! ☀️', 'bg-indigo-950/95 border-indigo-400 text-indigo-200');
+        return;
+      }
+      if (state.stats.rest < 12) {
+        sfx.hit();
+        showToast(`${state.name} is too low on Rest! Use the Sleep Pod 🌙`, 'bg-amber-950/95 border-amber-400 text-amber-200');
+        return;
+      }
+
+      runner = {
+        active: true,
+        timeLeft: 25,
+        crystals: 0,
+        hits: 0,
+        petY: 0,
+        petVy: 0,
+        jumpsLeft: 2,
+        obstacles: [],
+        pickups: [],
+        spawnObsTimer: 1.1,
+        spawnPickTimer: 0.7,
+        groundScroll: 0,
+        invulnTimer: 0
+      };
+
+      document.getElementById('miniGameHud').classList.remove('hidden');
+      document.getElementById('canvasHint').textContent = 'Space / Up / Tap to Jump (Double-Jump enabled)! Collect ✦, dodge ☄️';
+      sfx.jump();
+      renderDock();
+    }
+
+    function triggerJump() {
+      if (!runner.active) return;
+      if (runner.jumpsLeft > 0) {
+        runner.petVy = -410;
+        runner.jumpsLeft -= 1;
+        sfx.jump();
+        spawnParticle(canvasW * 0.22, canvasH * 0.76 + runner.petY + 20, '✦', '#38bdf8', 35, 0.5);
+      }
+    }
+
+    function endMeteorHop(cancelled = false) {
+      runner.active = false;
+      document.getElementById('miniGameHud').classList.add('hidden');
+      document.getElementById('canvasHint').textContent = 'Tap your CosmoPal to pet them! ✦';
+
+      if (!cancelled) {
+        const survivalBonus = Math.max(0, 10 - runner.hits * 2);
+        const creditsEarned = runner.crystals * 3 + survivalBonus;
+        const xpEarned = 18 + runner.crystals * 3;
+        const moodGain = clamp(14 + runner.crystals * 2, 12, 38);
+
+        state.credits += creditsEarned;
+        state.stats.mood = clamp(state.stats.mood + moodGain, 0, 100);
+        state.stats.rest = clamp(state.stats.rest - 12, 0, 100);
+        addXp(xpEarned);
+        sfx.crystal();
+        showToast(`🚀 Meteor Hop Complete! +${creditsEarned} ✦ Credits & +${Math.round(moodGain)} Mood!`, 'bg-cyan-950/95 border-cyan-400 text-cyan-200');
+        saveGame();
+      }
+      updateHUD();
+      renderDock();
+    }
+
+    function updateMeteorHop(dt) {
+      runner.timeLeft -= dt;
+      if (runner.timeLeft <= 0) {
+        endMeteorHop(false);
+        return;
+      }
+
+      if (runner.invulnTimer > 0) runner.invulnTimer -= dt;
+      runner.groundScroll = (runner.groundScroll + 210 * dt) % 60;
+
+      // Low-gravity jump physics
+      runner.petVy += 880 * dt;
+      runner.petY += runner.petVy * dt;
+      if (runner.petY >= 0) {
+        runner.petY = 0;
+        runner.petVy = 0;
+        runner.jumpsLeft = 2;
+      }
+
+      // Spawn rolling meteors
+      runner.spawnObsTimer -= dt;
+      if (runner.spawnObsTimer <= 0) {
+        runner.spawnObsTimer = 1.15 + Math.random() * 0.75;
+        runner.obstacles.push({ x: canvasW + 30, r: 17 });
+      }
+
+      // Spawn floating Star Crystals
+      runner.spawnPickTimer -= dt;
+      if (runner.spawnPickTimer <= 0) {
+        runner.spawnPickTimer = 0.65 + Math.random() * 0.55;
+        runner.pickups.push({
+          x: canvasW + 25,
+          yOffset: -25 - Math.random() * 95
+        });
+      }
+
+      const petX = canvasW * 0.22;
+      const groundY = canvasH * 0.78;
+      const petCenterY = groundY + runner.petY - 18;
+
+      // Update obstacles
+      for (let i = runner.obstacles.length - 1; i >= 0; i--) {
+        const ob = runner.obstacles[i];
+        ob.x -= 235 * dt;
+        const dist = Math.hypot(ob.x - petX, (groundY - 14) - petCenterY);
+        if (dist < 34 && runner.invulnTimer <= 0) {
+          runner.hits += 1;
+          runner.invulnTimer = 1.0;
+          sfx.hit();
+          spawnParticle(petX, petCenterY - 20, 'BONK!', '#fb7185', -50, 0.7);
+        }
+        if (ob.x < -40) runner.obstacles.splice(i, 1);
+      }
+
+      // Update crystals
+      for (let i = runner.pickups.length - 1; i >= 0; i--) {
+        const pk = runner.pickups[i];
+        pk.x -= 215 * dt;
+        const py = groundY + pk.yOffset;
+        if (Math.hypot(pk.x - petX, py - petCenterY) < 36) {
+          runner.crystals += 1;
+          sfx.crystal();
+          spawnParticle(pk.x, py, '+1 ✦', '#fde047', -55, 0.75);
+          runner.pickups.splice(i, 1);
+          continue;
+        }
+        if (pk.x < -30) runner.pickups.splice(i, 1);
+      }
+
+      document.getElementById('mgCrystals').textContent = runner.crystals;
+      document.getElementById('mgTimer').textContent = Math.ceil(runner.timeLeft);
+    }
+
+    function renderMeteorHop() {
+      // Deep cosmic sky
+      const sky = ctx.createLinearGradient(0, 0, 0, canvasH);
+      sky.addColorStop(0, '#060a1c');
+      sky.addColorStop(0.75, '#1e1b4b');
+      sky.addColorStop(0.75, '#334155');
+      sky.addColorStop(1, '#1e293b');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Stars
+      stars.forEach(s => {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(s.x * canvasW, s.y * canvasH, s.r, s.r);
+      });
+
+      // Scrolling lunar surface markers
+      const groundY = canvasH * 0.78;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(canvasW, groundY);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+      for (let gx = -runner.groundScroll; gx < canvasW + 60; gx += 60) {
+        ctx.beginPath();
+        ctx.ellipse(gx, groundY + 24, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Star Crystals
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      runner.pickups.forEach(pk => {
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('✦', pk.x, groundY + pk.yOffset);
+      });
+
+      // Rolling Meteors
+      runner.obstacles.forEach(ob => {
+        ctx.font = '28px sans-serif';
+        ctx.fillText('☄️', ob.x, groundY - 14);
+      });
+
+      // Player CosmoPal
+      const stage = getStage(state.level);
+      const scale = Math.min(canvasW, canvasH) / 450 * stage.scale;
+      ctx.save();
+      if (runner.invulnTimer > 0 && Math.floor(animTime * 14) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+      drawCritter(ctx, state.species, canvasW * 0.22, groundY - 22 + runner.petY, scale, {
+        time: animTime * 1.5,
+        mood: 'excited',
+        stageName: stage.name,
+        gear: state.equippedGear
+      });
+      ctx.restore();
+
+      // Particles
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.font = 'bold 16px Orbitron, sans-serif';
+        ctx.fillStyle = p.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+    }
+
+    /* =========================================================================
+       7. HUD & TABBED CONTROL DOCK RENDERING
+    ========================================================================= */
+    function updateHUD() {
+      if (!state) return;
+      const stage = getStage(state.level);
+      document.getElementById('stageBadge').textContent = stage.name;
+      document.getElementById('hudName').textContent = state.name;
+      document.getElementById('hudSpecies').textContent = SPECIES_INFO[state.species].label;
+      document.getElementById('hudLevel').textContent = `Lv. ${state.level}`;
+      document.getElementById('hudCredits').textContent = Math.floor(state.credits);
+
+      const needed = getXpNeeded(state.level);
+      document.getElementById('hudXpBar').style.width = `${clamp((state.xp / needed) * 100, 0, 100)}%`;
+      document.getElementById('hudXpText').textContent = `${Math.floor(state.xp)} / ${needed} XP`;
+
+      const bars = [
+        { k: 'fuel', bar: 'barFuel', val: 'valFuel', col: 'bg-amber-400' },
+        { k: 'mood', bar: 'barMood', val: 'valMood', col: 'bg-fuchsia-400' },
+        { k: 'rest', bar: 'barRest', val: 'valRest', col: 'bg-indigo-400' },
+        { k: 'shine', bar: 'barShine', val: 'valShine', col: 'bg-cyan-400' },
+        { k: 'shield', bar: 'barShield', val: 'valShield', col: 'bg-emerald-400' }
+      ];
+      bars.forEach(({ k, bar, val, col }) => {
+        const v = Math.round(state.stats[k]);
+        document.getElementById(val).textContent = `${v}%`;
+        const b = document.getElementById(bar);
+        b.style.width = `${v}%`;
+        b.className = `stat-bar-fill h-full rounded-full ${v < 25 ? 'bg-rose-500' : v < 50 ? 'bg-amber-400' : col}`;
+      });
+
+      const moodEl = document.getElementById('moodBadge');
+      if (state.isSleeping) {
+        moodEl.textContent = '🌙 Sleep Pod';
+        moodEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30';
+      } else if (state.isSick || state.stats.shield < 45) {
+        moodEl.textContent = '⚠️ Shield Low';
+        moodEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30';
+      } else if (state.stats.fuel < 30) {
+        moodEl.textContent = '🫐 Needs Fuel';
+        moodEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      } else if (state.stats.shine < 35) {
+        moodEl.textContent = '✨ Needs Shower';
+        moodEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30';
+      } else {
+        moodEl.textContent = '✦ Thriving';
+        moodEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+      }
+    }
+
+    function renderDock() {
+      if (!state) return;
+      const container = document.getElementById('dockContent');
+      container.innerHTML = '';
+
+      document.querySelectorAll('.dock-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+
+      if (activeTab === 'care') {
+        const disabled = runner.active ? 'disabled' : '';
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="actPlay" type="button" ${disabled} class="sci-btn p-4 rounded-2xl bg-gradient-to-br from-fuchsia-600/85 to-purple-700/85 border border-fuchsia-400/40 text-left">
+              <div class="text-2xl mb-1">🚀</div>
+              <div class="font-sci font-bold text-sm text-white">Meteor Hop</div>
+              <div class="text-[11px] text-fuchsia-100/80 mt-0.5">25s Runner • Earn ✦ &amp; Mood</div>
+            </button>
+
+            <button id="actShower" type="button" ${disabled} class="sci-btn p-4 rounded-2xl bg-gradient-to-br from-cyan-600/85 to-sky-700/85 border border-cyan-400/40 text-left">
+              <div class="text-2xl mb-1">✨</div>
+              <div class="font-sci font-bold text-sm text-white">Sonic Shower</div>
+              <div class="text-[11px] text-cyan-100/80 mt-0.5">Restores Shine &amp; zaps splats</div>
+            </button>
+
+            <button id="actSleep" type="button" ${disabled} class="sci-btn p-4 rounded-2xl bg-gradient-to-br from-indigo-600/85 to-slate-800 border border-indigo-400/40 text-left">
+              <div class="text-2xl mb-1">${state.isSleeping ? '☀️' : '🌙'}</div>
+              <div class="font-sci font-bold text-sm text-white">${state.isSleeping ? 'Wake Up' : 'Sleep Pod'}</div>
+              <div class="text-[11px] text-indigo-100/80 mt-0.5">${state.isSleeping ? 'Exit nightlight mode' : 'Rapidly restores Rest'}</div>
+            </button>
+
+            <button id="actHeal" type="button" ${disabled} class="sci-btn p-4 rounded-2xl bg-gradient-to-br from-emerald-600/85 to-teal-700/85 border border-emerald-400/40 text-left">
+              <div class="text-2xl mb-1">🧪</div>
+              <div class="font-sci font-bold text-sm text-white">Nano-Med</div>
+              <div class="text-[11px] text-emerald-100/80 mt-0.5">Med-Gel Owned: x${state.inventory.medgel || 0}</div>
+            </button>
+          </div>
+
+          <div class="mt-3 p-3 rounded-xl bg-slate-900/65 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+            <span class="text-cyan-300 font-bold">Tip:</span> Click space-ooze splats directly on the floor to zap them for bonus <span class="text-amber-300 font-bold">✦ Credits</span>!
+          </div>
+        `;
+
+        document.getElementById('actPlay').addEventListener('click', startMeteorHop);
+        document.getElementById('actShower').addEventListener('click', () => {
+          if (state.isSleeping) {
+            showToast('Wake your CosmoPal before using Sonic Shower! ☀️');
+            return;
+          }
+          const hadSplats = state.splats.length > 0;
+          state.splats = [];
+          state.stats.shine = 100;
+          showerTimer = 1.8;
+          bounceVel = -130;
+          addXp(12);
+          state.credits += hadSplats ? 6 : 2;
+          sfx.shower();
+          showToast(hadSplats ? '✨ Sonic Shower complete! Splats zapped (+6 ✦)' : '✨ Sparkling clean! Shine 100% (+2 ✦)');
+          updateHUD(); saveGame();
+        });
+        document.getElementById('actSleep').addEventListener('click', () => {
+          state.isSleeping = !state.isSleeping;
+          sfx.sleep();
+          showToast(state.isSleeping ? `🌙 Sleep Pod activated. Sweet dreams, ${state.name}!` : `☀️ Good morning, ${state.name}!`);
+          updateHUD(); renderDock(); saveGame();
+        });
+        document.getElementById('actHeal').addEventListener('click', () => {
+          if (!state.isSick && state.stats.shield >= 98) {
+            showToast(`${state.name}'s Shield is already at full strength! 🛡️`);
+            return;
+          }
+          if ((state.inventory.medgel || 0) <= 0) {
+            sfx.hit();
+            showToast('Out of Nano Med-Gel! Buy more in the Shop 🛍️', 'bg-rose-950/95 border-rose-400 text-rose-200');
+            return;
+          }
+          state.inventory.medgel -= 1;
+          state.stats.shield = clamp(state.stats.shield + 45, 0, 100);
+          state.isSick = false;
+          addXp(12);
+          sfx.heal();
+          spawnParticle(canvasW * 0.5, canvasH * 0.54, '+45 🛡️', '#34d399', -50, 1.2);
+          showToast(`🧪 Nano-Med applied! ${state.name} feels great!`);
+          updateHUD(); renderDock(); saveGame();
+        });
+
+      } else if (activeTab === 'pantry') {
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+        FOOD_CATALOG.filter(f => f.id !== 'medgel').forEach(item => {
+          const qty = state.inventory[item.id] || 0;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-3 rounded-xl bg-slate-900/75 border border-slate-800';
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${item.icon}</span>
+              <div>
+                <div class="font-bold text-sm text-white">${item.name} <span class="text-cyan-300 text-xs">x${qty}</span></div>
+                <div class="text-[11px] text-slate-400">${item.desc}</div>
+              </div>
+            </div>
+            <button type="button" ${qty <= 0 || runner.active ? 'disabled' : ''} class="sci-btn px-3.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-sci font-bold text-xs">
+              Feed
+            </button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            if (state.isSleeping) {
+              showToast('Wake your CosmoPal before feeding! ☀️');
+              return;
+            }
+            if ((state.inventory[item.id] || 0) <= 0) return;
+            state.inventory[item.id] -= 1;
+            state.stats.fuel = clamp(state.stats.fuel + item.fuel, 0, 100);
+            state.stats.mood = clamp(state.stats.mood + item.mood, 0, 100);
+            eatTimer = 1.6;
+            eatIcon = item.icon;
+            bounceVel = -140;
+            addXp(item.xp);
+            sfx.eat();
+            spawnParticle(canvasW * 0.5, canvasH * 0.55, 'Yum! ✦', '#fbbf24', -50, 1.1);
+            updateHUD(); renderDock(); saveGame();
+          });
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+
+      } else if (activeTab === 'shop') {
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+
+        // Food & Meds
+        FOOD_CATALOG.forEach(item => {
+          const qty = state.inventory[item.id] || 0;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-900/75 border border-slate-800';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${item.icon}</span>
+              <div>
+                <div class="font-bold text-xs sm:text-sm text-white">${item.name} <span class="text-[11px] text-slate-400">(x${qty})</span></div>
+                <div class="text-[11px] text-slate-400">${item.desc}</div>
+              </div>
+            </div>
+            <button type="button" class="sci-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-sci font-bold text-xs">
+              ✦ ${item.price}
+            </button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            if (state.credits < item.price) {
+              sfx.hit();
+              showToast('Not enough ✦ Credits! Play Meteor Hop to earn more!', 'bg-rose-950/95 border-rose-400 text-rose-200');
+              return;
+            }
+            state.credits -= item.price;
+            state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+            sfx.crystal();
+            showToast(`Purchased ${item.icon} ${item.name}!`);
+            updateHUD(); renderDock(); saveGame();
+          });
+          list.appendChild(row);
+        });
+
+        // Space Gear in Shop
+        GEAR_CATALOG.filter(g => g.id !== 'none').forEach(gear => {
+          const owned = state.ownedGear.includes(gear.id);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-fuchsia-950/35 border border-fuchsia-500/25';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${gear.icon}</span>
+              <div>
+                <div class="font-bold text-xs sm:text-sm text-fuchsia-200">${gear.name}</div>
+                <div class="text-[11px] text-slate-400">${gear.desc}</div>
+              </div>
+            </div>
+            <button type="button" ${owned ? 'disabled' : ''} class="sci-btn px-3 py-1.5 rounded-xl font-sci font-bold text-xs ${owned ? 'bg-slate-700 text-slate-300' : 'bg-fuchsia-400 text-slate-950'}">
+              ${owned ? 'Owned' : `✦ ${gear.price}`}
+            </button>
+          `;
+          if (!owned) {
+            row.querySelector('button').addEventListener('click', () => {
+              if (state.credits < gear.price) {
+                sfx.hit();
+                showToast('Not enough ✦ Credits! Play Meteor Hop 🚀', 'bg-rose-950/95 border-rose-400 text-rose-200');
+                return;
+              }
+              state.credits -= gear.price;
+              state.ownedGear.push(gear.id);
+              state.equippedGear = gear.id;
+              sfx.levelUp();
+              showToast(`Unlocked & equipped ${gear.icon} ${gear.name}!`);
+              updateHUD(); renderDock(); saveGame();
+            });
+          }
+          list.appendChild(row);
+        });
+
+        container.appendChild(list);
+
+      } else if (activeTab === 'wardrobe') {
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+        GEAR_CATALOG.forEach(gear => {
+          const owned = state.ownedGear.includes(gear.id);
+          const equipped = state.equippedGear === gear.id;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-3 rounded-xl bg-slate-900/75 border border-slate-800';
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${gear.icon}</span>
+              <div>
+                <div class="font-bold text-sm text-white">${gear.name}</div>
+                <div class="text-[11px] text-slate-400">${owned ? gear.desc : `Unlock in Shop (✦ ${gear.price})`}</div>
+              </div>
+            </div>
+            <button type="button" ${!owned ? 'disabled' : ''} class="sci-btn px-3.5 py-1.5 rounded-xl font-sci font-bold text-xs ${
+              equipped ? 'bg-emerald-400 text-slate-950' : owned ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-500'
+            }">
+              ${equipped ? 'Active ✓' : owned ? 'Equip' : 'Locked'}
+            </button>
+          `;
+          if (owned) {
+            row.querySelector('button').addEventListener('click', () => {
+              state.equippedGear = gear.id;
+              sfx.click();
+              showToast(`Equipped ${gear.icon} ${gear.name}!`);
+              renderDock(); saveGame();
+            });
+          }
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      }
+    }
+
+    /* =========================================================================
+       8. MAIN LOOP
+    ========================================================================= */
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.1);
+      lastTs = ts;
+      animTime += dt;
+
+      if (state) {
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Occasional shooting star
+        if (!shootingStar && Math.random() < dt * 0.12) {
+          shootingStar = { x: Math.random() * canvasW * 0.7, y: Math.random() * canvasH * 0.3, life: 0.7 };
+        }
+        if (shootingStar) {
+          shootingStar.x += 260 * dt;
+          shootingStar.y += 95 * dt;
+          shootingStar.life -= dt;
+          if (shootingStar.life <= 0) shootingStar = null;
+        }
+
+        if (runner.active) {
+          updateMeteorHop(dt);
+        } else {
+          state.dayTime = (state.dayTime + dt / 200) % 1;
+
+          blinkTimer -= dt;
+          if (blinkTimer <= 0) {
+            isBlinking = !isBlinking;
+            blinkTimer = isBlinking ? 0.13 : (2.4 + Math.random() * 3.2);
+          }
+
+          if (bounceY < 0 || bounceVel !== 0) {
+            bounceY += bounceVel * dt;
+            bounceVel += 420 * dt;
+            if (bounceY >= 0) { bounceY = 0; bounceVel = 0; }
+          }
+
+          if (eatTimer > 0) eatTimer -= dt;
+          if (showerTimer > 0) showerTimer -= dt;
+
+          if (state.isSleeping) {
+            state.stats.rest = clamp(state.stats.rest + 5.0 * dt, 0, 100);
+            state.stats.fuel = clamp(state.stats.fuel - 0.16 * dt, 0, 100);
+            if (Math.random() < dt * 1.4) {
+              spawnParticle(canvasW * 0.55, canvasH * 0.56, 'Zzz', '#818cf8', -30, 1.4);
+            }
+            if (state.stats.rest >= 100) {
+              state.isSleeping = false;
+              showToast(`☀️ ${state.name} is fully recharged!`);
+              renderDock();
+            }
+          } else {
+            const splatPenalty = state.splats.length * 0.35;
+            state.stats.fuel = clamp(state.stats.fuel - 0.32 * dt, 0, 100);
+            state.stats.mood = clamp(state.stats.mood - 0.24 * dt, 0, 100);
+            state.stats.rest = clamp(state.stats.rest - 0.26 * dt, 0, 100);
+            state.stats.shine = clamp(state.stats.shine - (0.20 + splatPenalty) * dt, 0, 100);
+
+            state.splatTimer -= dt;
+            if (state.splatTimer <= 0 && state.splats.length < 3) {
+              state.splatTimer = 50 + Math.random() * 35;
+              state.splats.push({
+                x: 0.16 + Math.random() * 0.68,
+                y: 0.80 + Math.random() * 0.08,
+                color: Math.random() < 0.5 ? 'rgba(163, 230, 53, 0.5)' : 'rgba(192, 132, 252, 0.5)'
+              });
+              showToast('Space-ooze appeared on the dome floor! Click to zap 🦠');
+            }
+          }
+
+          if (state.stats.fuel < 15 || state.stats.shine < 15) {
+            state.stats.shield = clamp(state.stats.shield - 0.5 * dt, 0, 100);
+            if (state.stats.shield < 55) state.isSick = true;
+          } else if (state.stats.fuel > 60 && state.stats.shine > 60 && !state.isSick) {
+            state.stats.shield = clamp(state.stats.shield + 0.2 * dt, 0, 100);
+          }
+
+          saveAccum += dt;
+          if (saveAccum >= 1.0) {
+            saveAccum = 0;
+            updateHUD();
+            saveGame();
+          }
+        }
+
+        renderHabitatFrame();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    /* =========================================================================
+       9. INPUT & INITIALIZATION
+    ========================================================================= */
+    canvas.addEventListener('pointerdown', e => {
+      if (runner.active) {
+        triggerJump();
+        return;
+      }
+      if (!state) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+
+      // Zap splats directly
+      for (let i = state.splats.length - 1; i >= 0; i--) {
+        const sp = state.splats[i];
+        if (Math.hypot(nx - sp.x, ny - sp.y) < 0.08) {
+          state.splats.splice(i, 1);
+          state.credits += 4;
+          sfx.shower();
+          spawnParticle(sp.x * canvasW, sp.y * canvasH, '+4 ✦', '#38bdf8', -45, 1.0);
+          updateHUD(); saveGame();
+          return;
+        }
+      }
+
+      // Petting
+      if (Math.hypot(nx - 0.5, ny - 0.70) < 0.22) {
+        if (state.isSleeping) {
+          spawnParticle(canvasW * 0.5, canvasH * 0.55, 'Zzz', '#818cf8', -28, 1.0);
+          return;
+        }
+        bounceVel = -160;
+        state.stats.mood = clamp(state.stats.mood + 4, 0, 100);
+        addXp(4);
+        sfx.pet();
+        spawnParticle(nx * canvasW, ny * canvasH - 12, '✦💖', '#f472b6', -52, 1.1);
+        updateHUD(); saveGame();
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (runner.active && (e.code === 'Space' || e.code === 'ArrowUp')) {
+        e.preventDefault();
+        triggerJump();
+      }
+    });
+
+    function drawPreviews() {
+      [
+        { id: 'previewLumi', sp: 'lumi' },
+        { id: 'previewBloop', sp: 'bloop' },
+        { id: 'previewBibo', sp: 'bibo' }
+      ].forEach(({ id, sp }) => {
+        const c = document.getElementById(id);
+        const cCtx = c.getContext('2d');
+        cCtx.clearRect(0, 0, c.width, c.height);
+        drawCritter(cCtx, sp, 65, 64, 0.72, { time: 0.5, mood: 'happy', stageName: 'Hatchling' });
+      });
+    }
+
+    function openHabitat() {
+      document.getElementById('adoptionScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      resizeCanvas();
+      updateHUD();
+      renderDock();
+    }
+
+    function openAdoption() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('adoptionScreen').classList.remove('hidden');
+      drawPreviews();
+    }
+
+    window.onload = function () {
+      initStars();
+
+      document.querySelectorAll('.critter-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.critter-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          selectedSpecies = card.dataset.species;
+          sfx.click();
+        });
+      });
+
+      document.getElementById('launchBtn').addEventListener('click', () => {
+        const name = document.getElementById('petNameInput').value;
+        state = createInitialState(selectedSpecies, name);
+        saveGame();
+        sfx.levelUp();
+        openHabitat();
+        showToast(`🚀 Habitat launched! Welcome aboard, ${state.name}!`);
+      });
+
+      document.querySelectorAll('.dock-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          sfx.click();
+          renderDock();
+        });
+      });
+
+      document.getElementById('mgExitBtn').addEventListener('click', () => endMeteorHop(true));
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        document.getElementById('resetModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        document.getElementById('resetModal').classList.add('hidden');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = null;
+        runner.active = false;
+        document.getElementById('resetModal').classList.add('hidden');
+        document.getElementById('petNameInput').value = '';
+        openAdoption();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      const saved = loadGame();
+      if (saved) {
+        state = saved;
+        openHabitat();
+      } else {
+        openAdoption();
+      }
+
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
